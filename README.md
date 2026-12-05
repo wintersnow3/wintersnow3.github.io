@@ -1,1 +1,1 @@
-# wintersnow3.github.io
+# wintersnow.neox.lol
