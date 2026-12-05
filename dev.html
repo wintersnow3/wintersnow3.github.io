@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f7f7f7">
+<title>冬雪社 - 发展部</title>
+<link rel="icon" href="https://s41.ax1x.com/2026/12/05/pnxohX8.jpg" type="image/jpeg">
+<link rel="apple-touch-icon" href="https://s41.ax1x.com/2026/12/05/pnxohX8.jpg">
+<style>
+  /* ===== Miuix / HyperOS Design Tokens ===== */
+  :root{
+    /* 色彩（Light） */
+    --miuix-bg: #F7F7F7;
+    --miuix-surface: #FFFFFF;
+    --miuix-surface-container: #FFFFFF;
+    --miuix-on-surface: #0b0b0f;
+    --miuix-on-surface-variant: #6b7280;
+    --miuix-primary: #3482FF;
+    --miuix-on-primary: #FFFFFF;
+    --miuix-primary-container: rgba(52,130,255,.10);
+    --miuix-outline: rgba(17,24,39,.06);
+    --miuix-divider: rgba(17,24,39,.06);
+
+    /* 圆角：squircle 连续曲率感 → 使用大圆角 + 微调 */
+    --miuix-radius-card: 24px;
+    --miuix-radius-pill: 999px;
+    --miuix-radius-small: 16px;
+
+    /* 字体：MiSans */
+    --miuix-font: "MiSans","HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+
+    /* 字阶（Miuix TextStyles） */
+    --miuix-title1: 32px;
+    --miuix-title2: 24px;
+    --miuix-title3: 20px;
+    --miuix-title4: 18px;
+    --miuix-body1: 16px;
+    --miuix-body2: 14px;
+    --miuix-footnote1: 13px;
+    --miuix-footnote2: 11px;
+
+    /* 动效：Folme 弹簧曲线 */
+    --miuix-ease: cubic-bezier(.22,1,.36,1);
+
+    /* 阴影：色阶分层，几乎不用重阴影 */
+    --miuix-shadow-1: 0 1px 2px rgba(17,24,39,.03), 0 4px 14px rgba(17,24,39,.04);
+    --miuix-shadow-2: 0 4px 10px rgba(17,24,39,.05), 0 16px 36px rgba(17,24,39,.08);
+
+    /* 毛玻璃 */
+    --miuix-blur: blur(20px) saturate(180%);
+  }
+
+  /* 深色模式 */
+  @media (prefers-color-scheme: dark){
+    :root{
+      --miuix-bg: #000000;
+      --miuix-surface: #242424;
+      --miuix-surface-container: #242424;
+      --miuix-on-surface: #F2F2F2;
+      --miuix-on-surface-variant: #9aa0aa;
+      --miuix-primary: #277AF7;
+      --miuix-on-primary: #FFFFFF;
+      --miuix-primary-container: rgba(39,122,247,.14);
+      --miuix-outline: #393939;
+      --miuix-divider: #393939;
+
+      --miuix-shadow-1: 0 1px 2px rgba(0,0,0,.3), 0 4px 14px rgba(0,0,0,.25);
+      --miuix-shadow-2: 0 4px 12px rgba(0,0,0,.4), 0 18px 40px rgba(0,0,0,.35);
+    }
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{-webkit-text-size-adjust:100%}
+
+  body{
+    font-family:var(--miuix-font);
+    background:var(--miuix-bg);
+    color:var(--miuix-on-surface);
+    line-height:1.6;
+    min-height:100vh;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+    transition:background .4s var(--miuix-ease), color .4s var(--miuix-ease);
+  }
+
+  .container{
+    position:relative;
+    z-index:1;
+    max-width:720px;
+    margin:0 auto;
+    padding:0 20px 8px;
+  }
+
+  /* ===== 顶部大图头像 ===== */
+  .hero{
+    position:relative;
+    width:100%;
+    height:clamp(260px, 42vw, 380px);
+    overflow:hidden;
+    background:var(--miuix-surface-container);
+  }
+
+  .hero-img{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    object-position:center 35%;
+    display:block;
+    transition:transform 1.2s var(--miuix-ease);
+  }
+
+  .hero:hover .hero-img{
+    transform:scale(1.03);
+  }
+
+  /* 底部渐变过渡到页面背景 */
+  .hero::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:linear-gradient(
+      to bottom,
+      transparent 0%,
+      transparent 45%,
+      rgba(247,247,247,.25) 62%,
+      rgba(247,247,247,.70) 78%,
+      var(--miuix-bg) 100%
+    );
+    pointer-events:none;
+    z-index:1;
+  }
+
+  @media (prefers-color-scheme: dark){
+    .hero::after{
+      background:linear-gradient(
+        to bottom,
+        transparent 0%,
+        transparent 45%,
+        rgba(0,0,0,.25) 62%,
+        rgba(0,0,0,.70) 78%,
+        var(--miuix-bg) 100%
+      );
+    }
+  }
+
+  /* 头像上方的品牌信息 */
+  .hero-brand{
+    position:absolute;
+    left:0;right:0;
+    bottom:0;
+    z-index:2;
+    padding:0 24px 28px;
+    pointer-events:none;
+  }
+
+  .hero-brand .company-name{
+    font-size:var(--miuix-title1);
+    font-weight:700;
+    letter-spacing:-.5px;
+    line-height:1.2;
+    color:var(--miuix-on-surface);
+    margin-bottom:6px;
+  }
+
+  .hero-brand .slogan{
+    font-size:var(--miuix-body2);
+    color:var(--miuix-on-surface-variant);
+    letter-spacing:.2px;
+  }
+
+  /* ===== Miuix 卡片 ===== */
+  .box{
+    position:relative;
+    overflow:hidden;
+    background:var(--miuix-surface);
+    border:1px solid var(--miuix-outline);
+    border-radius:var(--miuix-radius-card);
+    padding:20px 22px;
+    margin-bottom:14px;
+    box-shadow:var(--miuix-shadow-1);
+    transition:transform .45s var(--miuix-ease),
+               box-shadow .45s var(--miuix-ease),
+               border-color .45s var(--miuix-ease),
+               background .4s var(--miuix-ease);
+    will-change:transform;
+  }
+
+  .box:hover{
+    transform:translateY(-3px);
+    box-shadow:var(--miuix-shadow-2);
+    border-color:rgba(52,130,255,.18);
+  }
+
+  .box h2{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    font-size:var(--miuix-title4);
+    font-weight:700;
+    letter-spacing:.1px;
+    margin-bottom:12px;
+  }
+
+  .box h2::before{
+    content:"";
+    width:4px;height:16px;
+    border-radius:99px;
+    background:linear-gradient(180deg,#5aa0ff,var(--miuix-primary));
+    box-shadow:0 2px 8px rgba(52,130,255,.35);
+    flex-shrink:0;
+  }
+
+  .box p{
+    font-size:var(--miuix-body1);
+    line-height:1.8;
+    color:var(--miuix-on-surface-variant);
+  }
+
+  .box p + p{margin-top:8px}
+
+  /* Miuix Badge / 胶囊标签 */
+  .badge{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    font-size:var(--miuix-footnote1);
+    font-weight:700;
+    letter-spacing:.3px;
+    color:var(--miuix-primary);
+    background:var(--miuix-primary-container);
+    border-radius:var(--miuix-radius-pill);
+    padding:4px 13px;
+    margin-bottom:12px;
+  }
+
+  .badge::before{
+    content:"";
+    width:6px;height:6px;
+    border-radius:50%;
+    background:var(--miuix-primary);
+    box-shadow:0 0 0 3px rgba(52,130,255,.15);
+  }
+
+  /* 链接 */
+  .box a{
+    color:var(--miuix-primary);
+    font-weight:600;
+    text-decoration:none;
+    border-radius:9px;
+    padding:1px 6px;
+    margin:0 -6px;
+    transition:background .28s var(--miuix-ease),
+               transform .28s var(--miuix-ease);
+    display:inline-block;
+  }
+
+  .box a:hover{
+    background:var(--miuix-primary-container);
+    transform:translateX(1px);
+  }
+
+  .box a:active{transform:scale(.96)}
+
+  /* ===== 产品大分区 ===== */
+  .products-section{
+    /* 允许子卡片悬停浮起时阴影不被裁切 */
+    overflow:visible;
+  }
+
+  .products-section .product-grid{
+    margin-bottom:0;
+  }
+
+  /* 产品网格 */
+  .product-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+    margin-bottom:14px;
+  }
+
+  @media (max-width:480px){
+    .product-grid{grid-template-columns:1fr}
+  }
+
+  .product-card{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    background:var(--miuix-surface);
+    border:1px solid var(--miuix-outline);
+    border-radius:var(--miuix-radius-small);
+    padding:16px;
+    box-shadow:none;
+    text-decoration:none;
+    color:inherit;
+    cursor:pointer;
+    transition:transform .4s var(--miuix-ease),
+               box-shadow .4s var(--miuix-ease),
+               border-color .4s var(--miuix-ease),
+               background .4s var(--miuix-ease);
+    overflow:hidden;
+    -webkit-user-select:none;
+    user-select:none;
+  }
+
+  .product-card::before{
+    content:"";
+    position:absolute;
+    top:-50%;right:-20%;
+    width:180px;height:180px;
+    border-radius:50%;
+    background:radial-gradient(circle,rgba(52,130,255,.10),transparent 70%);
+    opacity:0;
+    transition:opacity .5s var(--miuix-ease);
+    pointer-events:none;
+  }
+
+  .product-card:hover{
+    transform:translateY(-4px);
+    box-shadow:var(--miuix-shadow-1);
+    border-color:rgba(52,130,255,.22);
+    background:var(--miuix-surface);
+  }
+
+  .product-card:hover::before{opacity:1}
+
+  .product-card:active{
+    transform:scale(.97);
+    box-shadow:none;
+  }
+
+  /* 头部：图标 + 标题 同行 */
+  .product-head{
+    display:flex;
+    align-items:center;
+    gap:11px;
+    padding-right:26px; /* 给右侧箭头留位 */
+  }
+
+  /* 图标：改为图片（占位） */
+  .product-icon{
+    width:40px;
+    height:40px;
+    border-radius:12px;
+    display:block;
+    object-fit:cover;
+    flex-shrink:0;
+    background:var(--miuix-primary-container);
+    border:1px solid var(--miuix-outline);
+  }
+
+  .product-title{
+    font-size:17px;
+    font-weight:700;
+    letter-spacing:.1px;
+    line-height:1.3;
+    flex:1;
+    min-width:0;
+  }
+
+  .product-desc{
+    font-size:var(--miuix-footnote1);
+    color:var(--miuix-on-surface-variant);
+    line-height:1.6;
+  }
+
+  .product-arrow{
+    position:absolute;
+    top:16px;
+    right:14px;
+    width:16px;
+    height:40px;          /* 与图标行等高 */
+    line-height:40px;     /* 垂直居中于图标行 */
+    text-align:center;
+    font-size:20px;
+    color:var(--miuix-on-surface-variant);
+    opacity:.5;
+    transition:transform .35s var(--miuix-ease),
+               opacity .35s var(--miuix-ease);
+  }
+
+  .product-card:hover .product-arrow{
+    transform:translateX(3px);
+    opacity:1;
+    color:var(--miuix-primary);
+  }
+
+  /* ===== 页脚 ===== */
+  footer{
+    position:relative;
+    z-index:1;
+    text-align:center;
+    padding:24px 20px 44px;
+    font-size:var(--miuix-footnote1);
+    letter-spacing:.4px;
+    color:var(--miuix-on-surface-variant);
+    opacity:.6;
+  }
+
+  /* ===== 入场动画 ===== */
+  @keyframes riseIn{
+    from{opacity:0;transform:translateY(16px) scale(.985)}
+    to{opacity:1;transform:translateY(0) scale(1)}
+  }
+
+  .reveal{
+    animation:riseIn .7s var(--miuix-ease) backwards;
+    animation-delay:calc(var(--i,0) * 90ms + 150ms);
+  }
+
+  /* ===== 移动端 ===== */
+  @media (max-width:480px){
+    .hero{
+      height:240px;
+    }
+    .hero-brand{
+      padding:0 20px 24px;
+    }
+    .hero-brand .company-name{
+      font-size:26px;
+    }
+    .box{padding:18px 20px;border-radius:22px}
+    .box h2{font-size:17px}
+    .box p{font-size:14.5px}
+    .product-card{padding:15px}
+  }
+
+  /* ===== 无障碍：减少动效 ===== */
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{
+      animation:none !important;
+      transition:none !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== 顶部大图头像 + 底部渐变过渡 ===== -->
+<div class="hero">
+  <img
+    src="https://s41.ax1x.com/2026/12/05/pnxoVoj.jpg"
+    alt="冬雪社发展部"
+    class="hero-img"
+    loading="eager"
+  >
+  <div class="hero-brand">
+    <div class="company-name">冬雪社发展部</div>
+    <p class="slogan">Winter Snow Society - Development</p>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- 关于我们 -->
+  <div class="box reveal" style="--i:0">
+    <h2>关于我们</h2>
+    <span class="badge">Since 2026.2.23</span>
+    <p>冬雪社发展部是冬雪社下设的技术部门，主要负责网站开发、网站运维、应用开发、产品设计等。</p>
+  </div>
+
+  <!-- 产品 -->
+  <div class="box products-section reveal" style="--i:1">
+    <h2>产品</h2>
+    <div class="product-grid">
+      <a href="https://wintersnow.neox.lol/weather" class="product-card" aria-label="天气">
+        <div class="product-head">
+          <!-- 图标占位：把 src 替换成实际图片地址即可 -->
+          <img class="product-icon" src="https://s41.ax1x.com/2026/12/05/pnxogfI.png" alt="天气" loading="lazy">
+          <span class="product-title">天气</span>
+        </div>
+        <span class="product-desc">实时查询全国天气，将未来掌握在手中。</span>
+        <span class="product-arrow" aria-hidden="true">›</span>
+      </a>
+
+      <a href="#" class="product-card" aria-label="听雪">
+        <div class="product-head">
+          <!-- 图标占位：把 src 替换成实际图片地址即可 -->
+          <img class="product-icon" src="https://s41.ax1x.com/2026/12/05/pnxoW1P.png" alt="听雪" loading="lazy">
+          <span class="product-title">听雪（正在开发）</span>
+        </div>
+        <span class="product-desc">全新的音乐播放器，人生的背景音乐由你做主。</span>
+        <span class="product-arrow" aria-hidden="true">›</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- 联系我们 -->
+  <div class="box reveal" style="--i:2">
+    <h2>联系我们</h2>
+    <p>弘九honjiu（QQ）：<a href="https://ti.qq.com/open_qq/index2.html?url=mqqapi%3a%2f%2fuserprofile%2ffriend_profile_card%3fsrc_type%3dweb%26version%3d1.0%26source%3d2%26uin%3d1637202196" target="_blank" rel="noopener">1637202196</a></p>
+  </div>
+
+  <!-- 友情链接 -->
+  <div class="box reveal" style="--i:3">
+    <h2>友情链接</h2>
+    <p><a href="https://wintersnow.neox.lol/wintermoon" target="_blank" rel="noopener">冬月浅雪的个人网站</a></p>
+    <p><a href="https://honjiu.neox.lol/index.html" target="_blank" rel="noopener">弘九honjiu的个人网站</a></p>
+  </div>
+
+</div>
+
+<footer class="reveal" style="--i:4">
+  Copyright © 2026 冬雪社. All rights reserved.
+</footer>
+
+</body>
+</html>
