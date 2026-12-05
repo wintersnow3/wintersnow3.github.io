@@ -3,98 +3,314 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f6f7f9">
 <title>冬雪社</title>
+<link rel="icon" type="image/jpeg" href="https://s41.ax1x.com/2026/12/05/pnx59AA.jpg">
+<link rel="apple-touch-icon" href="https://s41.ax1x.com/2026/12/05/pnx59AA.jpg">
 <style>
-  *{margin:0;padding:0;box-sizing:border-box;font-family:Microsoft YaHei,sans-serif}
-  body{background:#f5f7fa;color:#333;line-height:1.6}
-  .container{max-width:800px;margin:0 auto;padding:20px}
-
-  /* 白色立体边框头像 */
-  .avatar {
-    width: 100px;
-    height: 100px;
-    border-radius: 50%;
-    margin: 0 auto 20px;
-    display: block;
-    object-fit: cover;
-    border: 3.5px solid #ffffff; /* 白色主边框 */
-    box-shadow: 0 4px 12px rgba(0,0,0,0.12), 
-                0 0 0 1px rgba(255,255,255,0.8), 
-                inset 0 1px 2px rgba(255,255,255,0.6); /* 双层立体白框+阴影 */
-    transition: all 0.3s ease;
-  }
-  .avatar:hover {
-    transform: scale(1.04);
-    box-shadow: 0 6px 16px rgba(0,0,0,0.15), 
-                0 0 0 1px rgba(255,255,255,1), 
-                inset 0 1px 3px rgba(255,255,255,0.8);
+  :root{
+    --bg:#f6f7f9;
+    --card:#ffffff;
+    --text:#0b0b0f;
+    --text-2:#6b7280;
+    --blue:#3482ff;
+    --blue-2:#5aa0ff;
+    --blue-soft:rgba(52,130,255,.10);
+    --line:rgba(17,24,39,.05);
+    --r-xl:28px;
+    --ease:cubic-bezier(.22,.61,.36,1);
+    --sh-1:0 1px 2px rgba(17,24,39,.04), 0 4px 16px rgba(17,24,39,.045);
+    --sh-2:0 4px 10px rgba(17,24,39,.05), 0 18px 40px rgba(17,24,39,.10);
   }
 
-  header{text-align:center;padding:40px 0}
-  .company-name{font-size:32px;font-weight:700;color:#222;margin-bottom:10px}
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{-webkit-text-size-adjust:100%}
 
-  .box{
+  body{
+    font-family:"MiSans","HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    line-height:1.6;
+    min-height:100vh;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ===== 背景柔光 ===== */
+  body::before,
+  body::after{
+    content:"";
+    position:fixed;
+    border-radius:50%;
+    filter:blur(70px);
+    pointer-events:none;
+    z-index:0;
+  }
+  body::before{
+    width:420px;height:420px;top:-150px;left:-130px;
+    background:radial-gradient(circle,rgba(90,160,255,.20),transparent 70%);
+    animation:breathe 13s ease-in-out infinite;
+  }
+  body::after{
+    width:380px;height:380px;top:140px;right:-160px;
+    background:radial-gradient(circle,rgba(140,190,255,.18),transparent 70%);
+    animation:breathe 13s ease-in-out infinite reverse;
+  }
+  @keyframes breathe{
+    0%,100%{transform:scale(1);opacity:.85}
+    50%{transform:scale(1.16);opacity:1}
+  }
+
+  .container{
+    position:relative;
+    z-index:1;
+    max-width:720px;
+    margin:0 auto;
+    padding:24px 20px 8px;
+  }
+
+  /* ===== 头部 ===== */
+  header{text-align:center;padding:46px 0 34px}
+
+  .avatar-wrap{
+    position:relative;
+    width:104px;height:104px;
+    margin:0 auto 20px;
+  }
+  .avatar-wrap::before{
+    content:"";
+    position:absolute;inset:-14px;
+    border-radius:50%;
+    background:radial-gradient(circle,rgba(52,130,255,.22),transparent 70%);
+    filter:blur(12px);
+    animation:breathe 6s ease-in-out infinite;
+    z-index:0;
+  }
+  .avatar{
+    position:relative;
+    z-index:1;
+    width:104px;height:104px;
+    border-radius:50%;
+    display:block;
+    object-fit:cover;
     background:#fff;
-    padding:25px 30px;
-    margin-bottom:20px;
-    border-radius:8px;
-    box-shadow:0 2px 4px rgba(0,0,0,0.05);
-    transition: all 0.3s ease;
+    border:3px solid #fff;
+    box-shadow:0 6px 18px rgba(17,24,39,.12), 0 0 0 1px rgba(17,24,39,.04);
+    transition:transform .5s var(--ease), box-shadow .5s var(--ease);
+  }
+  .avatar:hover{
+    transform:scale(1.06);
+    box-shadow:0 12px 30px rgba(52,130,255,.28), 0 0 0 1px rgba(52,130,255,.18);
+  }
+
+  .company-name{
+    font-size:30px;
+    font-weight:800;
+    letter-spacing:-.5px;
+    line-height:1.25;
+    margin-bottom:8px;
+    background:linear-gradient(135deg,#15171c 0%,#3b465c 55%,var(--blue) 100%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  .slogan{
+    font-size:14.5px;
+    color:var(--text-2);
+    letter-spacing:.3px;
+  }
+
+  /* ===== 卡片 ===== */
+  .box{
+    position:relative;
+    overflow:hidden;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--r-xl);
+    padding:22px 24px;
+    margin-bottom:16px;
+    box-shadow:var(--sh-1);
+    transition:transform .45s var(--ease),
+               box-shadow .45s var(--ease),
+               border-color .45s var(--ease);
+    will-change:transform;
+  }
+  .box::before{
+    content:"";
+    position:absolute;
+    top:-45%;right:-18%;
+    width:230px;height:230px;
+    border-radius:50%;
+    background:radial-gradient(circle,rgba(52,130,255,.15),transparent 70%);
+    opacity:0;
+    transition:opacity .55s var(--ease);
+    pointer-events:none;
   }
   .box:hover{
-    transform: translateY(-2px);
-    box-shadow: 0 6px 12px rgba(0,0,0,0.08);
+    transform:translateY(-4px);
+    box-shadow:var(--sh-2);
+    border-color:rgba(52,130,255,.18);
   }
+  .box:hover::before{opacity:1}
 
   .box h2{
-    font-size:20px;
-    margin-bottom:15px;
-    color:#111;
-    border-left:4px solid #0066cc;
-    padding-left:10px;
+    position:relative;
+    display:flex;
+    align-items:center;
+    gap:9px;
+    font-size:18px;
+    font-weight:700;
+    letter-spacing:.2px;
+    margin-bottom:14px;
   }
-  .box p{font-size:16px;line-height:1.8}
-  .box a{color:#0066cc;text-decoration:none}
-  .box a:hover{text-decoration:underline}
+  .box h2::before{
+    content:"";
+    width:4px;height:17px;
+    border-radius:99px;
+    background:linear-gradient(180deg,var(--blue-2),var(--blue));
+    box-shadow:0 2px 8px rgba(52,130,255,.45);
+  }
 
+  .box p{
+    position:relative;
+    font-size:15px;
+    line-height:1.85;
+    color:#3a3f4a;
+  }
+  .box p + p{margin-top:8px}
+
+  /* MIUI 风标签 */
+  .badge{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    font-size:12.5px;
+    font-weight:700;
+    letter-spacing:.4px;
+    color:var(--blue);
+    background:var(--blue-soft);
+    border-radius:99px;
+    padding:4px 13px;
+    margin-bottom:12px;
+  }
+  .badge::before{
+    content:"";
+    width:6px;height:6px;
+    border-radius:50%;
+    background:var(--blue);
+    box-shadow:0 0 0 3px rgba(52,130,255,.18);
+  }
+
+  /* 链接：胶囊高亮 */
+  .box a{
+    color:var(--blue);
+    font-weight:600;
+    text-decoration:none;
+    border-radius:9px;
+    padding:1px 6px;
+    margin:0 -6px;
+    transition:background .28s var(--ease),
+               color .28s var(--ease),
+               transform .28s var(--ease);
+    display:inline-block;
+  }
+  .box a:hover{
+    background:var(--blue-soft);
+    transform:translateX(1px);
+  }
+  .box a:active{transform:scale(.96)}
+
+  /* 占位符文字 */
+  .placeholder-text{
+    color:#9aa0aa;
+    font-style:normal;
+  }
+
+  /* ===== 页脚 ===== */
   footer{
+    position:relative;
+    z-index:1;
     text-align:center;
-    padding:20px;
-    color:#666;
-    font-size:14px;
+    padding:26px 20px 44px;
+    font-size:12.5px;
+    letter-spacing:.4px;
+    color:#9aa0aa;
+  }
+
+  /* ===== 入场动画 ===== */
+  @keyframes riseIn{
+    from{opacity:0;transform:translateY(20px) scale(.985)}
+    to{opacity:1;transform:translateY(0) scale(1)}
+  }
+  .reveal{
+    animation:riseIn .75s var(--ease) backwards;
+    animation-delay:calc(var(--i,0) * 90ms);
+  }
+
+  /* ===== 移动端 ===== */
+  @media (max-width:480px){
+    header{padding:36px 0 26px}
+    .company-name{font-size:26px}
+    .avatar-wrap,
+    .avatar{width:92px;height:92px}
+    .box{padding:20px;border-radius:24px}
+    .box h2{font-size:17px}
+    .box p{font-size:14.5px}
+  }
+
+  /* ===== 无障碍：减少动效 ===== */
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{
+      animation:none !important;
+      transition:none !important;
+    }
   }
 </style>
 </head>
 <body>
 <div class="container">
-  <header>
-    <a href="https://s41.ax1x.com/2026/12/05/pnx59AA.jpg">
-      <img src="https://s41.ax1x.com/2026/12/05/pnx59AA.jpg" alt="冬雪社" class="avatar">
-    </a>
+
+  <header class="reveal" style="--i:0">
+    <div class="avatar-wrap">
+      <a href="https://s41.ax1x.com/2026/12/05/pnx59AA.jpg">
+        <img src="https://s41.ax1x.com/2026/12/05/pnx59AA.jpg" alt="冬雪社" class="avatar">
+      </a>
+    </div>
     <div class="company-name">冬雪社</div>
-    <p>冬季吹散秋天叶，雪花洒满人世间</p>
+    <p class="slogan">冬季吹散秋天叶，雪花洒满人世间</p>
   </header>
 
-  <div class="box">
+  <div class="box reveal" style="--i:1">
     <h2>关于我们</h2>
-    <p><strong>Since 2026.2.23</strong></p>
+    <span class="badge">Since 2026.2.23</span>
     <p>冬雪社——正如冬日初雪般纯净、静谧，我们希望这里能成为大家喧嚣网络中的一片安宁之地，发展自己的兴趣爱好或分享游戏生活。</p>
   </div>
 
-  <div class="box">
+  <div class="box reveal" style="--i:2">
     <h2>联系我们</h2>
-    <p>弘九honjiu（QQ）：<a href="https://ti.qq.com/open_qq/index2.html?url=mqqapi%3a%2f%2fuserprofile%2ffriend_profile_card%3fsrc_type%3dweb%26version%3d1.0%26source%3d2%26uin%3d1637202196" target="_blank">1637202196</a></p>
-    <p>QQ群：<a href="https://qm.qq.com/cgi-bin/qm/qr?k=483113635&jump=1" target="_blank">483113635</a></p>
+    <p>弘九honjiu（QQ）：<a href="https://ti.qq.com/open_qq/index2.html?url=mqqapi%3a%2f%2fuserprofile%2ffriend_profile_card%3fsrc_type%3dweb%26version%3d1.0%26source%3d2%26uin%3d1637202196" target="_blank" rel="noopener">1637202196</a></p>
+    <p>QQ群：<a href="https://qm.qq.com/cgi-bin/qm/qr?k=483113635&jump=1" target="_blank" rel="noopener">483113635</a></p>
   </div>
 
-  <div class="box">
-    <h2>友情链接</h2>
-    <p><a href="https://wintersnow.neox.lol/wintermoon">冬月浅雪的个人网站</a></p>
-    <p><a href="https://honjiu.neox.lol/index.html">弘九honjiu的个人网站</a></p>
+  <div class="box reveal" style="--i:3">
+    <h2>管理架构</h2>
+    <p class="placeholder-text">社长 - <a href="https://wintersnow.neox.lol/wintermoon" target="_blank" rel="noopener">冬月浅雪</a><br>协管 - 白汐<br>发展部分社长 - <a href="https://honjiu.neox.lol/" target="_blank" rel="noopener">弘九honjiu</a><br>游戏部分社长 - 小金<br>维修部分社长 - 秋明 & 团长</p>
   </div>
+
+  <div class="box reveal" style="--i:4">
+    <h2>下属部门</h2>
+    <p class="placeholder-text"><a href="https://wintersnow.neox.lol/dev" target="_blank" rel="noopener">冬雪社发展部（WSC-DL）</a><br>冬雪社游戏部（WSC-GM）<br>冬雪社维修部（WSC-RP）</p>
+  </div>
+
+  <div class="box reveal" style="--i:5">
+    <h2>友情链接</h2>
+    <p><a href="https://wintersnow.neox.lol/wintermoon" target="_blank" rel="noopener">冬月浅雪的个人网站</a></p>
+    <p><a href="https://honjiu.neox.lol/index.html" target="_blank" rel="noopener">弘九honjiu的个人网站</a></p>
+  </div>
+
 </div>
 
-<footer>
+<footer class="reveal" style="--i:6">
   Copyright © 2026 冬雪社. All rights reserved.
 </footer>
 </body>
