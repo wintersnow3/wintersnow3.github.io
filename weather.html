@@ -12,11 +12,11 @@
 (function () {
   try {
     var s = JSON.parse(localStorage.getItem("weather_settings") || "{}");
-    var theme = s.theme || "dark";
+    var theme = s.theme || "light";
     if (theme === "auto") theme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", theme);
   } catch (e) {
-    document.documentElement.setAttribute("data-theme", "dark");
+    document.documentElement.setAttribute("data-theme", "light");
   }
 })();
 </script>
@@ -31,13 +31,14 @@
     --color-surface-container-high: rgba(255, 255, 255, 0.96);
     --color-outline: rgba(0, 0, 0, 0.08);
     --color-divider: rgba(0, 0, 0, 0.06);
-    --radius-component: 8px;
-    --radius-card: 16px;
+    --radius-component: 12px;
+    --radius-card: 24px;
     --text-body1: 16px;
     --text-body2: 14px;
     --text-title4: 18px;
     --text-small-title: 13px;
     --easing-fluid: cubic-bezier(0.4, 0, 0.2, 1);
+    --easing-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
     --icon-weather: #FFFFFF;
     --icon-sun: #FFD60A;
     --font: -apple-system, "SF Pro Display", "MiSans", "HarmonyOS Sans SC",
@@ -79,9 +80,12 @@
     font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
     font-size: inherit; line-height: 1; display: inline-block; user-select: none;
   }
+
+  /* 主界面 topbar */
   .topbar {
     display: flex; align-items: center; justify-content: space-between;
     margin-bottom: 8px; padding-top: 4px; gap: 8px;
+    padding-right: 96px;
   }
   .location { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
   .location .material-symbols-outlined { font-size: 18px; color: var(--color-on-surface-secondary); }
@@ -91,55 +95,116 @@
     color: var(--color-on-surface);
   }
   .location-sub { font-size: 12px; color: var(--color-on-surface-secondary); margin-top: 1px; }
-  .top-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+
+  /* 主界面右上角按钮：固定定位 + 圆形 */
+  .top-actions {
+    position: fixed;
+    top: calc(20px + env(safe-area-inset-top, 0px));
+    right: 16px;
+    z-index: 50;
+    display: flex; align-items: center; gap: 8px;
+  }
   .icon-btn {
-    width: 34px; height: 34px; border-radius: var(--radius-component);
+    width: 36px; height: 36px; border-radius: 50%;
     background: var(--color-surface-container); border: 1px solid var(--color-outline);
     display: grid; place-items: center; cursor: pointer;
     color: var(--color-on-surface); font-size: 20px;
     transition: background 0.15s var(--easing-fluid), transform 0.12s var(--easing-fluid);
   }
   .icon-btn:active { transform: scale(0.95); background: var(--color-surface-container-high); }
+
+  /* ========== 浮层通用 ========== */
   .overlay {
     position: fixed; inset: 0; z-index: 100;
-    background: rgba(0,0,0,0.45);
-    backdrop-filter: blur(32px) saturate(1.5);
-    -webkit-backdrop-filter: blur(32px) saturate(1.5);
+    background: var(--color-surface);
     opacity: 0; pointer-events: none;
     transition: opacity 0.25s var(--easing-fluid);
+    display: flex; flex-direction: column;
   }
   .overlay.active { opacity: 1; pointer-events: auto; }
-  .search-overlay { display: flex; flex-direction: column; padding: 20px 16px; }
+
+  .search-sheet,
+  .settings-full,
+  .about-full {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* 统一页面头部 */
+  .settings-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 4px 0 16px;
+    padding-right: 56px;
+    flex-shrink: 0;
+  }
+  .settings-header h1 {
+    font-size: 28px; font-weight: 600; letter-spacing: -0.5px;
+    color: var(--color-on-surface); margin: 0; line-height: 1.2;
+  }
+
+  /* 返回/关闭按钮：固定到视口右上角 */
+  .round-btn {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--color-surface-container); border: 1px solid var(--color-outline);
+    display: grid; place-items: center; cursor: pointer;
+    color: var(--color-on-surface); font-size: 20px; flex-shrink: 0;
+    transition: background 0.15s var(--easing-fluid), transform 0.12s var(--easing-fluid);
+  }
+  .round-btn:active { transform: scale(0.94); background: var(--color-surface-container-high); }
+  .settings-header .round-btn {
+    position: fixed;
+    top: calc(20px + env(safe-area-inset-top, 0px));
+    right: 16px;
+    z-index: 200;
+  }
+
+  /* ========== 搜索界面 ========== */
   .search-field {
     display: flex; align-items: center; gap: 10px;
     background: var(--color-surface-container); border: 1px solid var(--color-outline);
-    border-radius: var(--radius-component); padding: 11px 14px;
-    margin-bottom: 16px; flex-shrink: 0; color: var(--color-on-surface-secondary);
+    border-radius: 24px; padding: 13px 18px;
+    margin-bottom: 18px; flex-shrink: 0;
+    color: var(--color-on-surface-secondary);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
   }
   .search-field input {
     flex: 1; background: none; border: none; outline: none;
     color: var(--color-on-surface); font-size: var(--text-body1); font-family: var(--font);
   }
   .search-field input::placeholder { color: var(--color-on-surface-secondary); }
-  .field-close { cursor: pointer; font-size: 20px; line-height: 1; color: var(--color-on-surface-secondary); }
-  .history-section { flex-shrink: 0; margin-bottom: 6px; }
-  .history-title {
-    font-size: var(--text-small-title); color: var(--color-on-surface-secondary);
-    margin: 0 2px 10px; display: flex; justify-content: space-between; align-items: center;
+
+  .search-content {
+    flex: 1;
+    margin: 0 -4px; padding: 0 4px 16px;
   }
+  .section-title {
+    font-size: 13px; font-weight: 500; color: var(--color-on-surface-secondary);
+    margin: 0 4px 10px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .history-section { margin-bottom: 18px; }
   .history-clear {
     font-size: 12px; color: var(--color-primary); cursor: pointer;
-    padding: 3px 8px; border-radius: 6px; transition: background 0.15s var(--easing-fluid);
+    padding: 3px 8px; border-radius: 999px;
+    transition: background 0.15s var(--easing-fluid);
   }
-  .history-clear:active { background: var(--color-surface-container); }
-  .history-scroll { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .history-clear:active { background: var(--color-surface-container-high); }
+
+  .history-scroll {
+    display: flex; gap: 8px; overflow-x: auto;
+    padding: 2px 0 6px; scrollbar-width: none;
+  }
   .history-scroll::-webkit-scrollbar { display: none; }
   .history-chip {
     flex: 0 0 auto; display: inline-flex; align-items: center; gap: 2px;
-    height: 32px; padding: 0 4px 0 12px;
+    height: 36px; padding: 0 6px 0 14px;
     background: var(--color-surface-container); border: 1px solid var(--color-outline);
-    border-radius: var(--radius-component); font-size: 13px; color: var(--color-on-surface);
+    border-radius: 999px; font-size: 13px; color: var(--color-on-surface);
     cursor: pointer; white-space: nowrap;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
     transition: background 0.15s var(--easing-fluid), transform 0.12s var(--easing-fluid);
   }
   .history-chip:active { background: var(--color-surface-container-high); transform: scale(0.97); }
@@ -147,149 +212,326 @@
   .history-chip-close {
     width: 22px; height: 22px; display: grid; place-items: center;
     border-radius: 50%; font-size: 15px; line-height: 1;
-    color: var(--color-on-surface-secondary); transition: background 0.15s var(--easing-fluid);
+    color: var(--color-on-surface-secondary);
+    transition: background 0.15s var(--easing-fluid);
   }
   .history-chip-close:active { background: var(--color-surface-container-high); color: var(--color-on-surface); }
-  .hot-section { flex-shrink: 0; margin-bottom: 8px; }
-  .hot-title {
-    font-size: var(--text-small-title); color: var(--color-on-surface-secondary);
-    margin: 0 2px 10px; display: flex; justify-content: space-between;
+
+  .hot-section { margin-bottom: 18px; }
+  .hot-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
   }
-  .hot-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
   .hot-city {
-    height: 36px; display: grid; place-items: center;
+    height: 44px; display: grid; place-items: center;
     background: var(--color-surface-container); border: 1px solid var(--color-outline);
-    border-radius: var(--radius-component); font-size: 12px; font-weight: 500;
+    border-radius: 24px; font-size: 13px; font-weight: 500;
     color: var(--color-on-surface); cursor: pointer;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    padding: 0 2px; user-select: none; font-family: var(--font); appearance: none;
+    padding: 0 4px; user-select: none; font-family: var(--font); appearance: none;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
     transition: background 0.15s var(--easing-fluid), transform 0.12s var(--easing-fluid);
   }
   .hot-city:active { transform: scale(0.95); background: var(--color-surface-container-high); }
-  .hot-city.current { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
-  .search-results { list-style: none; overflow-y: auto; flex: 1; margin-top: 4px; }
+  .hot-city.current {
+    background: var(--color-primary); border-color: var(--color-primary);
+    color: var(--color-on-primary);
+    box-shadow: 0 2px 6px rgba(52,130,255,0.25);
+  }
+
+  .search-results {
+    list-style: none; margin: 0; padding: 0;
+    background: var(--color-surface-container);
+    border: 1px solid var(--color-outline);
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+  }
   .search-results li {
-    padding: 13px 14px; border-radius: var(--radius-component);
-    font-size: var(--text-body1); cursor: pointer;
+    padding: 15px 18px; font-size: var(--text-body1); cursor: pointer;
     display: flex; justify-content: space-between; align-items: center; gap: 12px;
-    color: var(--color-on-surface); transition: background 0.15s var(--easing-fluid);
+    color: var(--color-on-surface);
+    border-bottom: 1px solid var(--color-divider);
+    transition: background 0.15s var(--easing-fluid);
   }
-  .search-results li:active { background: var(--color-surface-container); }
-  .search-results li span:last-child { color: var(--color-on-surface-secondary); font-size: 13px; flex-shrink: 0; }
-  .settings-overlay { display: flex; flex-direction: column; padding: 0; background: var(--color-surface); }
-  .settings-full {
-    width: 100%; height: 100%; display: flex; flex-direction: column;
-    padding: 20px 16px calc(24px + env(safe-area-inset-bottom, 0px)); overflow-y: auto;
+  .search-results li:last-child { border-bottom: none; }
+  .search-results li:active { background: var(--color-surface-container-high); }
+  .search-results li span:last-child {
+    color: var(--color-on-surface-secondary); font-size: 13px; flex-shrink: 0;
   }
-  .settings-header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding-bottom: 14px; border-bottom: 1px solid var(--color-divider); flex-shrink: 0;
+
+  /* ========== 设置界面 ========== */
+  .settings-overlay { background: var(--color-surface); }
+  .settings-body { flex: 1; padding-top: 0; }
+  .settings-body > .group-title:first-child { margin-top: 0; }
+
+  .group-title,
+  .about-group-title {
+    font-size: 13px; font-weight: 500;
+    color: var(--color-on-surface-secondary);
+    margin: 4px 6px 8px;
   }
-  .settings-header h2 { font-size: var(--text-title4); font-weight: 500; color: var(--color-on-surface); }
-  .settings-close {
-    width: 32px; height: 32px; border-radius: var(--radius-component);
-    background: var(--color-surface-container); border: none;
-    color: var(--color-on-surface-secondary); font-size: 20px; cursor: pointer;
-    display: grid; place-items: center;
-    transition: background 0.15s var(--easing-fluid), transform 0.12s var(--easing-fluid);
+
+  .settings-group {
+    background: var(--color-surface-container);
+    border: 1px solid var(--color-outline);
+    border-radius: 24px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
   }
-  .settings-close:active { transform: scale(0.95); background: var(--color-surface-container-high); }
-  .settings-body { flex: 1; padding-top: 4px; }
+
   .setting-item {
     display: flex; align-items: center; justify-content: space-between;
-    gap: 12px 16px; padding: 15px 0; flex-wrap: wrap;
+    gap: 12px 16px; padding: 14px 16px; flex-wrap: nowrap;
+    min-height: 64px;
   }
   .setting-label {
     font-size: var(--text-body1); color: var(--color-on-surface);
-    display: flex; align-items: center; gap: 10px;
+    display: flex; align-items: center; gap: 12px;
+    min-width: 0; flex-shrink: 0;
+    transition: color 0.2s var(--easing-fluid);
   }
-  .setting-label .material-symbols-outlined { font-size: 20px; color: var(--color-on-surface-secondary); }
+  .setting-label .material-symbols-outlined {
+    font-size: 20px; color: var(--color-primary);
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--color-surface-container-high);
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .setting-divider {
+    height: 1px; background: var(--color-divider);
+    margin: 0 16px;
+  }
+
+  /* 选择型设置项：右侧显示当前值 + 上下箭头 */
+  .setting-select {
+    cursor: pointer;
+    transition: background 0.15s var(--easing-fluid);
+  }
+  .setting-select:active { background: var(--color-surface-container-high); }
+  .setting-select.popup-target .setting-label { color: var(--color-primary); }
+  .setting-value {
+    display: flex; align-items: center; justify-content: flex-end;
+    gap: 4px; flex: 1; min-width: 0;
+    color: var(--color-on-surface-secondary);
+    font-size: var(--text-body2);
+    text-align: right;
+  }
+  .setting-value-text {
+    line-height: 1.25;
+    word-break: break-word;
+  }
+  .setting-unfold {
+    font-size: 18px !important;
+    color: var(--color-on-surface-secondary);
+    flex-shrink: 0;
+    transition: color 0.2s var(--easing-fluid), transform 0.25s var(--easing-spring);
+  }
+  .setting-select.popup-target .setting-unfold {
+    color: var(--color-primary);
+    transform: rotate(180deg);
+  }
+
   .setting-item-link {
-    cursor: pointer; padding: 15px 8px; margin: 0 -8px;
-    border-radius: var(--radius-component); transition: background 0.15s var(--easing-fluid);
+    cursor: pointer; padding: 14px 16px; margin: 0;
+    border-radius: 0;
+    transition: background 0.15s var(--easing-fluid);
   }
-  .setting-item-link:active { background: var(--color-surface-container); }
-  .setting-chevron { font-size: 20px !important; color: var(--color-on-surface-secondary); flex-shrink: 0; }
-  .setting-divider { height: 1px; background: var(--color-divider); margin: 0; }
-  .segmented {
-    display: inline-flex; background: var(--color-surface-container);
-    border-radius: var(--radius-component); padding: 2px; gap: 2px;
-    flex-shrink: 0; flex-wrap: wrap; max-width: 100%;
+  .setting-item-link:active { background: var(--color-surface-container-high); }
+  .setting-chevron {
+    font-size: 20px !important;
+    color: var(--color-on-surface-secondary); flex-shrink: 0;
   }
-  .segmented button {
-    border: none; background: transparent; color: var(--color-on-surface-secondary);
-    font-size: 13px; font-family: var(--font); padding: 6px 12px; border-radius: 6px;
-    cursor: pointer; white-space: nowrap;
-    transition: background 0.15s var(--easing-fluid), color 0.15s var(--easing-fluid);
-  }
-  .segmented button.active { background: var(--color-primary); color: var(--color-on-primary); font-weight: 600; }
+
   .switch {
-    position: relative; width: 46px; height: 26px;
-    background: var(--color-surface-container); border-radius: 13px;
-    cursor: pointer; transition: background 0.2s var(--easing-fluid);
+    position: relative; width: 48px; height: 28px;
+    background: var(--color-surface-container-high);
+    border-radius: 14px; cursor: pointer;
+    transition: background 0.2s var(--easing-fluid);
     flex-shrink: 0; border: 1px solid var(--color-outline);
   }
   .switch::after {
     content: ""; position: absolute; top: 2px; left: 2px;
-    width: 20px; height: 20px; border-radius: 50%;
-    background: var(--color-on-surface-secondary);
-    transition: transform 0.2s var(--easing-fluid), background 0.2s var(--easing-fluid);
-    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+    width: 22px; height: 22px; border-radius: 50%;
+    background: #FFFFFF;
+    transition: transform 0.22s var(--easing-spring), background 0.2s var(--easing-fluid);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.20);
   }
-  .switch.on { background: var(--color-primary); border-color: var(--color-primary); }
-  .switch.on::after { transform: translateX(20px); background: #fff; }
-  .settings-note { margin-top: 20px; text-align: center; font-size: 11px; color: var(--color-on-surface-secondary); }
+  .switch.on {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+  }
+  .switch.on::after { transform: translateX(20px); background: #FFFFFF; }
+
+  .settings-note {
+    margin-top: 20px; text-align: center;
+    font-size: 11px; color: var(--color-on-surface-secondary);
+  }
+
+  /* ========== HyperOS 风格选项弹窗（跟随触发项定位） ========== */
+  .option-popup-backdrop {
+    position: fixed; inset: 0;
+    z-index: 150;
+    background: rgba(0, 0, 0, 0.28);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.22s var(--easing-fluid);
+  }
+  .option-popup-backdrop.active {
+    opacity: 1; pointer-events: auto;
+  }
+
+  .option-popup {
+    position: fixed;
+    left: 0; top: 0;
+    z-index: 160;
+    width: min(340px, calc(100vw - 32px));
+    max-height: min(70vh, 460px);
+    overflow-y: auto;
+    padding: 8px;
+    border-radius: 28px;
+    background: var(--color-surface-container-high);
+    border: 1px solid var(--color-outline);
+    backdrop-filter: blur(36px) saturate(1.6);
+    -webkit-backdrop-filter: blur(36px) saturate(1.6);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.24), 0 2px 8px rgba(0, 0, 0, 0.08);
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.88);
+    transform-origin: center top;
+    transition:
+      transform 0.42s var(--easing-spring),
+      opacity 0.2s var(--easing-fluid);
+    will-change: transform, opacity, left, top;
+  }
+  :root[data-theme="dark"] .option-popup {
+    background: rgba(38, 38, 42, 0.94);
+  }
+  .option-popup.active {
+    opacity: 1;
+    pointer-events: auto;
+    transform: scale(1);
+  }
+
+  .option-list {
+    list-style: none; margin: 0; padding: 0;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .option-item {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px;
+    padding: 15px 16px;
+    border-radius: 20px;
+    font-size: 16px; font-weight: 500;
+    line-height: 1.3;
+    color: var(--color-on-surface);
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s var(--easing-fluid),
+                color 0.15s var(--easing-fluid),
+                transform 0.18s var(--easing-spring);
+  }
+  .option-item:active {
+    background: var(--color-surface-container);
+    transform: scale(0.98);
+  }
+  .option-item.selected {
+    background: rgba(52, 130, 255, 0.12);
+    color: var(--color-primary);
+    font-weight: 600;
+  }
+  :root[data-theme="dark"] .option-item.selected {
+    background: rgba(39, 122, 247, 0.22);
+  }
+  .option-check {
+    font-size: 20px !important;
+    color: var(--color-primary);
+    flex-shrink: 0;
+    opacity: 0;
+    transform: scale(0.5);
+    transition: opacity 0.18s var(--easing-fluid), transform 0.28s var(--easing-spring);
+  }
+  .option-item.selected .option-check {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  /* ========== 关于 / 许可 ========== */
   .about-overlay {
-    z-index: 120; display: flex; flex-direction: column; padding: 0;
-    background: var(--color-surface); opacity: 1; transform: translateX(100%);
-    transition: transform 0.32s var(--easing-fluid); pointer-events: none;
+    z-index: 120; background: var(--color-surface);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.32s var(--easing-fluid);
   }
-  .about-overlay.active { transform: translateX(0); pointer-events: auto; }
+  .about-overlay.active { opacity: 1; pointer-events: auto; }
   .licenses-overlay {
-    z-index: 130; display: flex; flex-direction: column; padding: 0;
-    background: var(--color-surface); opacity: 1; transform: translateX(100%);
-    transition: transform 0.32s var(--easing-fluid); pointer-events: none;
+    z-index: 130; background: var(--color-surface);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.32s var(--easing-fluid);
   }
-  .licenses-overlay.active { transform: translateX(0); pointer-events: auto; }
-  .about-full {
-    width: 100%; height: 100%; display: flex; flex-direction: column;
-    padding: 20px 16px calc(24px + env(safe-area-inset-bottom, 0px)); overflow-y: auto;
+  .licenses-overlay.active { opacity: 1; pointer-events: auto; }
+
+  .about-body { flex: 1; padding-top: 0; }
+  .about-hero {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 20px 0 24px; text-align: center;
   }
-  .about-body { flex: 1; padding-top: 8px; }
-  .about-hero { display: flex; flex-direction: column; align-items: center; padding: 20px 0 24px; text-align: center; }
   .about-logo {
-    width: 64px; height: 64px; border-radius: var(--radius-card);
+    width: 64px; height: 64px; border-radius: 24px;
     overflow: hidden; margin-bottom: 12px; flex-shrink: 0;
     background: var(--color-primary);
+    box-shadow: 0 4px 14px rgba(52,130,255,0.25);
   }
   .about-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .about-name { font-size: var(--text-title4); font-weight: 500; color: var(--color-on-surface); }
-  .about-version { font-size: var(--text-body2); color: var(--color-on-surface-secondary); margin-top: 3px; }
-  .about-group-title { font-size: var(--text-small-title); color: var(--color-on-surface-secondary); margin: 4px 4px 8px; }
+  .about-name { font-size: 20px; font-weight: 600; color: var(--color-on-surface); }
+  .about-version {
+    font-size: var(--text-body2);
+    color: var(--color-on-surface-secondary);
+    margin-top: 3px;
+  }
+
   .about-card {
-    background: var(--color-surface-container); border: 1px solid var(--color-outline);
-    border-radius: var(--radius-card); padding: 4px 14px; margin-bottom: 16px;
+    background: var(--color-surface-container);
+    border: 1px solid var(--color-outline);
+    border-radius: 24px;
+    padding: 4px 16px; margin-bottom: 16px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
   }
   .about-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 13px 0;
   }
   .about-label { font-size: var(--text-body2); color: var(--color-on-surface); }
-  .about-value { font-size: var(--text-body2); color: var(--color-on-surface-secondary); text-align: right; }
+  .about-value {
+    font-size: var(--text-body2);
+    color: var(--color-on-surface-secondary);
+    text-align: right;
+  }
   .about-divider { height: 1px; background: var(--color-divider); }
-  .about-text-card { padding: 14px; }
-  .about-text-card p { font-size: var(--text-body2); line-height: 1.6; color: var(--color-on-surface-secondary); }
-  .about-note { font-size: 12px; line-height: 1.6; color: var(--color-on-surface-secondary); }
+  .about-text-card { padding: 14px 16px; }
+  .about-text-card p {
+    font-size: var(--text-body2); line-height: 1.6;
+    color: var(--color-on-surface-secondary);
+  }
+  .about-note {
+    font-size: 12px; line-height: 1.6;
+    color: var(--color-on-surface-secondary);
+  }
   .about-note a { color: var(--color-primary); text-decoration: none; }
   .about-note a:active { opacity: .7; }
   .about-link {
     display: flex; align-items: center; justify-content: space-between;
-    gap: 12px; padding: 12px 0; margin: 0;
-    cursor: pointer; border-radius: var(--radius-component);
+    gap: 12px; padding: 14px 0; margin: 0;
+    cursor: pointer; border-radius: 0;
     transition: background 0.15s var(--easing-fluid);
   }
   .about-link:active { background: var(--color-surface-container-high); }
   .about-link .about-label { display: flex; align-items: center; gap: 10px; }
-  .about-link .material-symbols-outlined.lead { font-size: 20px; color: var(--color-on-surface-secondary); }
+  .about-link .material-symbols-outlined.lead {
+    font-size: 20px; color: var(--color-primary);
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--color-surface-container-high);
+    display: grid; place-items: center;
+  }
+
+  /* ========== 天气主页面 ========== */
   .hero { padding: 12px 0 8px; text-align: center; }
   .hero-icon {
     font-size: 64px; display: block; margin: 0 auto 4px;
@@ -408,14 +650,6 @@
           <div class="location-sub" id="updateTime">—</div>
         </div>
       </div>
-      <div class="top-actions">
-        <button class="icon-btn" onclick="openSearch()" aria-label="搜索城市">
-          <span class="material-symbols-outlined">search</span>
-        </button>
-        <button class="icon-btn" onclick="openSettings()" aria-label="设置">
-          <span class="material-symbols-outlined">settings</span>
-        </button>
-      </div>
     </div>
 
     <div class="hero">
@@ -452,101 +686,128 @@
   </div>
 </div>
 
-<div class="overlay search-overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-label="搜索城市">
-  <div class="search-field">
-    <span class="material-symbols-outlined" style="font-size:20px;">search</span>
-    <input type="text" id="searchInput" placeholder="搜索城市" autocomplete="off" aria-label="搜索城市">
-    <span class="field-close" role="button" tabindex="0" onclick="closeSearch()" aria-label="关闭搜索">×</span>
-  </div>
-
-  <div class="history-section hidden" id="historySection">
-    <div class="history-title">
-      <span>搜索记录</span>
-      <span class="history-clear" role="button" tabindex="0" onclick="handleClearHistory()">清空</span>
-    </div>
-    <div class="history-scroll" id="historyScroll"></div>
-  </div>
-
-  <div class="hot-section" id="hotSection">
-    <div class="hot-title"><span>热门城市</span><span></span></div>
-    <div class="hot-grid" id="hotGrid"></div>
-  </div>
-
-  <ul class="search-results" id="searchResults" aria-live="polite"></ul>
+<!-- 主界面右上角固定按钮组 -->
+<div class="top-actions">
+  <button class="icon-btn" onclick="openSearch()" aria-label="搜索城市">
+    <span class="material-symbols-outlined">search</span>
+  </button>
+  <button class="icon-btn" onclick="openSettings()" aria-label="设置">
+    <span class="material-symbols-outlined">settings</span>
+  </button>
 </div>
 
+<!-- ========== 搜索界面 ========== -->
+<div class="overlay search-overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-label="搜索城市">
+  <div class="search-sheet">
+    <div class="settings-header">
+      <h1>搜索城市</h1>
+      <button class="round-btn" onclick="closeSearch()" aria-label="返回">
+        <span class="material-symbols-outlined">arrow_back</span>
+      </button>
+    </div>
+
+    <div class="search-field">
+      <span class="material-symbols-outlined" style="font-size:20px;">search</span>
+      <input type="text" id="searchInput" placeholder="搜索城市" autocomplete="off" aria-label="搜索城市">
+    </div>
+
+    <div class="search-content">
+      <div class="history-section hidden" id="historySection">
+        <div class="section-title">
+          <span>搜索记录</span>
+          <span class="history-clear" role="button" tabindex="0" onclick="handleClearHistory()">清空</span>
+        </div>
+        <div class="history-scroll" id="historyScroll"></div>
+      </div>
+
+      <div class="hot-section" id="hotSection">
+        <div class="section-title"><span>热门城市</span></div>
+        <div class="hot-grid" id="hotGrid"></div>
+      </div>
+
+      <ul class="search-results" id="searchResults" aria-live="polite"></ul>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 设置界面 ========== -->
 <div class="overlay settings-overlay" id="settingsOverlay" role="dialog" aria-modal="true" aria-label="设置">
   <div class="settings-full">
     <div class="settings-header">
-      <h2>设置</h2>
-      <button class="settings-close" onclick="closeSettings()" aria-label="关闭设置">×</button>
+      <h1>设置</h1>
+      <button class="round-btn" onclick="closeSettings()" aria-label="关闭设置">
+        <span class="material-symbols-outlined">close</span>
+      </button>
     </div>
 
     <div class="settings-body">
-      <div class="setting-item">
-        <span class="setting-label"><span class="material-symbols-outlined">thermostat</span>温度单位</span>
-        <div class="segmented" data-key="tempUnit" role="group" aria-label="温度单位">
-          <button data-value="celsius">°C</button>
-          <button data-value="fahrenheit">°F</button>
+      <div class="group-title">单位与格式</div>
+      <div class="settings-group">
+        <div class="setting-item setting-select" role="button" tabindex="0" data-key="tempUnit" aria-label="温度单位">
+          <span class="setting-label"><span class="material-symbols-outlined">thermostat</span>温度单位</span>
+          <span class="setting-value">
+            <span class="setting-value-text" data-value-for="tempUnit">摄氏度 °C</span>
+            <span class="material-symbols-outlined setting-unfold">unfold_more</span>
+          </span>
+        </div>
+        <div class="setting-divider"></div>
+
+        <div class="setting-item setting-select" role="button" tabindex="0" data-key="windUnit" aria-label="风力单位">
+          <span class="setting-label"><span class="material-symbols-outlined">air</span>风力单位</span>
+          <span class="setting-value">
+            <span class="setting-value-text" data-value-for="windUnit">蒲福风力等级 (Beaufort scale)</span>
+            <span class="material-symbols-outlined setting-unfold">unfold_more</span>
+          </span>
+        </div>
+        <div class="setting-divider"></div>
+
+        <div class="setting-item setting-select" role="button" tabindex="0" data-key="pressureUnit" aria-label="气压单位">
+          <span class="setting-label"><span class="material-symbols-outlined">compress</span>气压单位</span>
+          <span class="setting-value">
+            <span class="setting-value-text" data-value-for="pressureUnit">百帕 (hPa)</span>
+            <span class="material-symbols-outlined setting-unfold">unfold_more</span>
+          </span>
+        </div>
+        <div class="setting-divider"></div>
+
+        <div class="setting-item setting-select" role="button" tabindex="0" data-key="timeFormat" aria-label="时间格式">
+          <span class="setting-label"><span class="material-symbols-outlined">schedule</span>时间格式</span>
+          <span class="setting-value">
+            <span class="setting-value-text" data-value-for="timeFormat">24 小时制</span>
+            <span class="material-symbols-outlined setting-unfold">unfold_more</span>
+          </span>
         </div>
       </div>
-      <div class="setting-divider"></div>
 
-      <div class="setting-item">
-        <span class="setting-label"><span class="material-symbols-outlined">air</span>风速单位</span>
-        <div class="segmented" data-key="windUnit" role="group" aria-label="风速单位">
-          <button data-value="kmh">km/h</button>
-          <button data-value="ms">m/s</button>
-          <button data-value="mph">mph</button>
-          <button data-value="kn">kn</button>
-          <button data-value="beaufort">蒲福</button>
+      <div class="group-title">显示</div>
+      <div class="settings-group">
+        <div class="setting-item">
+          <span class="setting-label"><span class="material-symbols-outlined">water_drop</span>显示降水概率</span>
+          <div class="switch" role="switch" aria-checked="false" tabindex="0" data-key="showPop" aria-label="显示降水概率"></div>
+        </div>
+        <div class="setting-divider"></div>
+
+        <div class="setting-item">
+          <span class="setting-label"><span class="material-symbols-outlined">wb_sunny</span>显示紫外线指数</span>
+          <div class="switch" role="switch" aria-checked="false" tabindex="0" data-key="showUv" aria-label="显示紫外线指数"></div>
+        </div>
+        <div class="setting-divider"></div>
+
+        <div class="setting-item setting-select" role="button" tabindex="0" data-key="theme" aria-label="外观">
+          <span class="setting-label"><span class="material-symbols-outlined">palette</span>外观</span>
+          <span class="setting-value">
+            <span class="setting-value-text" data-value-for="theme">浅色</span>
+            <span class="material-symbols-outlined setting-unfold">unfold_more</span>
+          </span>
         </div>
       </div>
-      <div class="setting-divider"></div>
 
-      <div class="setting-item">
-        <span class="setting-label"><span class="material-symbols-outlined">compress</span>气压单位</span>
-        <div class="segmented" data-key="pressureUnit" role="group" aria-label="气压单位">
-          <button data-value="hpa">hPa</button>
-          <button data-value="mmhg">mmHg</button>
+      <div class="group-title">其他</div>
+      <div class="settings-group">
+        <div class="setting-item setting-item-link" role="button" tabindex="0" onclick="openAbout()" aria-label="关于">
+          <span class="setting-label"><span class="material-symbols-outlined">info</span>关于</span>
+          <span class="material-symbols-outlined setting-chevron">chevron_right</span>
         </div>
-      </div>
-      <div class="setting-divider"></div>
-
-      <div class="setting-item">
-        <span class="setting-label"><span class="material-symbols-outlined">schedule</span>时间格式</span>
-        <div class="segmented" data-key="timeFormat" role="group" aria-label="时间格式">
-          <button data-value="24">24 小时</button>
-          <button data-value="12">12 小时</button>
-        </div>
-      </div>
-      <div class="setting-divider"></div>
-
-      <div class="setting-item">
-        <span class="setting-label"><span class="material-symbols-outlined">water_drop</span>显示降水概率</span>
-        <div class="switch" role="switch" aria-checked="false" tabindex="0" data-key="showPop" aria-label="显示降水概率"></div>
-      </div>
-      <div class="setting-divider"></div>
-
-      <div class="setting-item">
-        <span class="setting-label"><span class="material-symbols-outlined">wb_sunny</span>显示紫外线指数</span>
-        <div class="switch" role="switch" aria-checked="false" tabindex="0" data-key="showUv" aria-label="显示紫外线指数"></div>
-      </div>
-      <div class="setting-divider"></div>
-
-      <div class="setting-item">
-        <span class="setting-label"><span class="material-symbols-outlined">palette</span>外观</span>
-        <div class="segmented" data-key="theme" role="group" aria-label="外观">
-          <button data-value="auto">跟随系统</button>
-          <button data-value="light">浅色</button>
-          <button data-value="dark">深色</button>
-        </div>
-      </div>
-      <div class="setting-divider"></div>
-
-      <div class="setting-item setting-item-link" role="button" tabindex="0" onclick="openAbout()" aria-label="关于">
-        <span class="setting-label"><span class="material-symbols-outlined">info</span>关于</span>
-        <span class="material-symbols-outlined setting-chevron">chevron_right</span>
       </div>
     </div>
 
@@ -554,18 +815,26 @@
   </div>
 </div>
 
-<!-- 关于：只放应用自身信息 -->
+<!-- ========== 选项弹窗（HyperOS 风格，跟随触发项） ========== -->
+<div class="option-popup-backdrop" id="optionPopupBackdrop" aria-hidden="true"></div>
+<div class="option-popup" id="optionPopup" role="dialog" aria-modal="true" aria-label="选择选项">
+  <ul class="option-list" id="optionList"></ul>
+</div>
+
+<!-- ========== 关于 ========== -->
 <div class="overlay about-overlay" id="aboutOverlay" role="dialog" aria-modal="true" aria-label="关于">
   <div class="about-full">
     <div class="settings-header">
-      <h2>关于</h2>
-      <button class="settings-close" onclick="closeAbout()" aria-label="关闭关于">×</button>
+      <h1>关于</h1>
+      <button class="round-btn" onclick="closeAbout()" aria-label="关闭关于">
+        <span class="material-symbols-outlined">close</span>
+      </button>
     </div>
     <div class="about-body">
       <div class="about-hero">
         <div class="about-logo"><img src="https://s41.ax1x.com/2026/12/05/pnxogfI.png" alt="天气Nova 图标" /></div>
         <div class="about-name">天气Nova</div>
-        <div class="about-version">版本 1.0.0</div>
+        <div class="about-version">版本 1.1.0</div>
       </div>
 
       <div class="about-group-title">应用信息</div>
@@ -597,12 +866,14 @@
   </div>
 </div>
 
-<!-- 开源许可与数据来源：从「关于」进入 -->
+<!-- ========== 开源许可与数据来源 ========== -->
 <div class="overlay licenses-overlay" id="licensesOverlay" role="dialog" aria-modal="true" aria-label="开源许可与数据来源">
   <div class="about-full">
     <div class="settings-header">
-      <h2>开源许可与数据来源</h2>
-      <button class="settings-close" onclick="closeLicenses()" aria-label="返回关于">×</button>
+      <h1>开源许可与数据来源</h1>
+      <button class="round-btn" onclick="closeLicenses()" aria-label="返回关于">
+        <span class="material-symbols-outlined">close</span>
+      </button>
     </div>
     <div class="about-body">
 
@@ -670,10 +941,11 @@ const GEO_URL = "https://geocoding-api.open-meteo.com/v1/search";
 const WEA_URL = "https://api.open-meteo.com/v1/forecast";
 const AIR_URL = "https://air-quality-api.open-meteo.com/v1/air-quality";
 
-const CITY_FEATURE_PREFIX = "PPL"; // 同时匹配 PPLC / PPLA* / PPL / PPLX
+const CITY_FEATURE_PREFIX = "PPL";
 
 const LS_CITY_KEY = "weather_current_city";
 const LS_HISTORY_KEY = "weather_recent_cities";
+const LS_FIRST_OPEN_KEY = "weather_first_open";
 const MAX_HISTORY = 10;
 
 const DEFAULT_CITY = { name: "北京", latitude: 39.9042, longitude: 116.4074, country_code: "CN" };
@@ -699,6 +971,34 @@ const HOT_CITIES = [
   { name: "济南", latitude: 36.6512, longitude: 117.1201, country_code: "CN" },
   { name: "哈尔滨", latitude: 45.8038, longitude: 126.5350, country_code: "CN" },
 ];
+
+/* ---------- 设置选项配置 ---------- */
+const OPTION_CONFIG = {
+  tempUnit: [
+    { value: "celsius", label: "摄氏度 °C" },
+    { value: "fahrenheit", label: "华氏度 °F" },
+  ],
+  windUnit: [
+    { value: "beaufort", label: "蒲福风力等级 (Beaufort scale)" },
+    { value: "kmh", label: "千米每小时 (km/h)" },
+    { value: "ms", label: "米每秒 (m/s)" },
+    { value: "mph", label: "英里每小时 (mph)" },
+    { value: "kn", label: "节 (kn)" },
+  ],
+  pressureUnit: [
+    { value: "hpa", label: "百帕 (hPa)" },
+    { value: "mmhg", label: "毫米汞柱 (mmHg)" },
+  ],
+  timeFormat: [
+    { value: "24", label: "24 小时制" },
+    { value: "12", label: "12 小时制" },
+  ],
+  theme: [
+    { value: "auto", label: "跟随系统" },
+    { value: "light", label: "浅色" },
+    { value: "dark", label: "深色" },
+  ],
+};
 
 /* ---------- 地名行政区划常量 ---------- */
 const CN_SAR_NAMES = new Set(["香港", "澳门", "Hong Kong", "Macau", "Macao"]);
@@ -773,12 +1073,12 @@ if (!localStorage.getItem(LS_CITY_KEY)) saveCurrentCity(currentCity);
 
 let searchTimer = null;
 let lastData = null;
-let reqSeq = 0;          // 请求序号，防止竞态
-let scrollLocks = 0;     // 滚动锁定计数
+let reqSeq = 0;
+let scrollLocks = 0;
 
 const DEFAULT_SETTINGS = {
-  tempUnit: "celsius", windUnit: "kmh", pressureUnit: "hpa",
-  timeFormat: "24", showPop: true, showUv: true, theme: "dark",
+  tempUnit: "celsius", windUnit: "beaufort", pressureUnit: "hpa",
+  timeFormat: "24", showPop: true, showUv: true, theme: "light",
 };
 let settings = { ...DEFAULT_SETTINGS };
 try { settings = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem("weather_settings") || "{}") }; } catch (e) {}
@@ -799,17 +1099,144 @@ function unlockScroll() {
   if (scrollLocks === 0) document.body.style.overflow = "";
 }
 
-/* ---------- 时间处理（城市时区） ----------
- * Open-Meteo 在 timezone=auto 下返回的 time 是“不带时区后缀的城市本地时间”，
- * 如 "2024-01-15T14:00"。若直接 new Date() 会按浏览器时区解析，导致非本地城市错位。
- * 这里将其解析为“伪 UTC”：Date 的 getUTC* 分量即城市本地时间。
- */
+/* ---------- 选项弹窗状态 ---------- */
+let activePopupKey = null;
+let activePopupTrigger = null;
+
+function getOptionLabel(key, value) {
+  const list = OPTION_CONFIG[key] || [];
+  const hit = list.find(o => o.value === value);
+  return hit ? hit.label : value;
+}
+
+function renderOptionList(key) {
+  const ul = document.getElementById("optionList");
+  ul.innerHTML = "";
+  const list = OPTION_CONFIG[key] || [];
+  const currentVal = settings[key];
+
+  list.forEach(opt => {
+    const li = document.createElement("li");
+    li.className = "option-item" + (opt.value === currentVal ? " selected" : "");
+    li.setAttribute("role", "button");
+    li.setAttribute("tabindex", "0");
+    li.dataset.value = opt.value;
+    li.innerHTML = `
+      <span class="option-item-text">${opt.label}</span>
+      <span class="material-symbols-outlined option-check">check</span>
+    `;
+    li.addEventListener("click", () => chooseOption(key, opt.value));
+    ul.appendChild(li);
+  });
+}
+
+/* 将弹窗定位到触发项下方一定距离，右对齐，空间不足时翻转到上方 */
+function positionOptionPopup() {
+  const popup = document.getElementById("optionPopup");
+  if (!popup.classList.contains("active") || !activePopupTrigger) return;
+
+  const rect = activePopupTrigger.getBoundingClientRect();
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const gap = 8;
+  const margin = 16;
+
+  const width = popup.offsetWidth;
+  const height = popup.offsetHeight;
+
+  // 水平：右对齐到触发项右侧，并限制在屏幕边距内
+  let left = rect.right - width;
+  left = Math.max(margin, Math.min(left, vw - width - margin));
+
+  // 垂直：优先下方，空间不足则上方
+  const belowTop = rect.bottom + gap;
+  const aboveTop = rect.top - height - gap;
+  const spaceBelow = vh - rect.bottom - gap - margin;
+  const spaceAbove = rect.top - gap - margin;
+
+  let top, origin;
+  if (spaceBelow >= height || spaceBelow >= spaceAbove) {
+    top = belowTop;
+    origin = "center top";
+  } else {
+    top = aboveTop;
+    origin = "center bottom";
+  }
+  top = Math.max(margin, Math.min(top, vh - height - margin));
+
+  popup.style.left = left + "px";
+  popup.style.top = top + "px";
+  popup.style.transformOrigin = origin;
+}
+
+function openOptionPopup(key, triggerEl) {
+  if (!OPTION_CONFIG[key]) return;
+  if (activePopupKey) closeOptionPopup();
+
+  activePopupKey = key;
+  activePopupTrigger = triggerEl || null;
+  if (activePopupTrigger) activePopupTrigger.classList.add("popup-target");
+
+  renderOptionList(key);
+
+  const backdrop = document.getElementById("optionPopupBackdrop");
+  const popup = document.getElementById("optionPopup");
+
+  // 先放到原点再显示，随后立即计算定位，避免视觉闪烁
+  popup.style.left = "0px";
+  popup.style.top = "0px";
+
+  backdrop.classList.add("active");
+  popup.classList.add("active");
+
+  positionOptionPopup();
+  requestAnimationFrame(() => positionOptionPopup());
+
+  lockScroll();
+}
+
+function closeOptionPopup(silent) {
+  const backdrop = document.getElementById("optionPopupBackdrop");
+  const popup = document.getElementById("optionPopup");
+  const wasOpen = popup.classList.contains("active");
+
+  if (activePopupTrigger) {
+    activePopupTrigger.classList.remove("popup-target");
+    activePopupTrigger = null;
+  }
+  activePopupKey = null;
+  popup.classList.remove("active");
+  backdrop.classList.remove("active");
+
+  if (wasOpen && !silent) unlockScroll();
+}
+
+function chooseOption(key, value) {
+  if (settings[key] === value) {
+    closeOptionPopup();
+    return;
+  }
+  settings[key] = value;
+  saveSettings();
+  syncSettingsUI();
+  closeOptionPopup();
+
+  if (key === "theme") {
+    applyTheme();
+  } else if (["timeFormat", "pressureUnit", "windUnit"].includes(key)) {
+    if (lastData) render(lastData.weather, lastData.air);
+  } else {
+    init();
+  }
+}
+
+/* ---------- 时间处理（城市时区） ---------- */
 function parseCityTime(iso) {
   if (!iso) return new Date(NaN);
   const s = String(iso);
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return new Date(s + "T00:00:00Z");
   if (/Z$/.test(s)) return new Date(s);
-  if (/[+-]\d{2}:\d{2}$/.test(s)) return new Date(s); // 带偏移的按其自身解释
+  if (/[+-]\d{2}:\d{2}$/.test(s)) return new Date(s);
   return new Date(s + "Z");
 }
 function pad(n) { return String(n).padStart(2, "0"); }
@@ -842,7 +1269,7 @@ function iconName(code, isDay) {
   if (code === 3) return "cloud";
   if (code === 45 || code === 48) return "foggy";
   if ([51,53,55].includes(code)) return "rainy";
-  if ([56,57,66,67].includes(code)) return "weather_mix"; // 冻雨/冻毛毛雨
+  if ([56,57,66,67].includes(code)) return "weather_mix";
   if ([61,63,65,80,81,82].includes(code)) return "rainy";
   if ([71,73,75,77,85,86].includes(code)) return "weather_snowy";
   if ([95,96,99].includes(code)) return "thunderstorm";
@@ -854,7 +1281,7 @@ function iconSpan(name, cls) {
   return `<span class="material-symbols-outlined ${cls}${sun}">${name}</span>`;
 }
 
-/* ---------- 气象用语（国家标准） ---------- */
+/* ---------- 气象用语 ---------- */
 function weatherDesc(code) {
   const m = {
     0: "晴", 1: "晴", 2: "多云", 3: "阴",
@@ -880,7 +1307,6 @@ function applySky(code, isDay) {
   sky.style.background = bg;
 }
 
-/* 加载/错误态背景：按当前主题，避免白底白字 */
 function setLoadingSky() {
   const isDark = document.documentElement.getAttribute("data-theme") === "dark";
   document.getElementById("sky").style.background = isDark ? "#000000" : "#F7F7F7";
@@ -925,7 +1351,6 @@ const BEAUFORT_SCALE = [
   { max: Infinity, name: "飓风" },
 ];
 
-/* 输入 km/h，返回 { level: 0~12, name: 中文风名 } */
 function beaufortLevel(kmh) {
   const v = Math.max(0, Number(kmh) || 0);
   for (let i = 0; i < BEAUFORT_SCALE.length; i++) {
@@ -939,7 +1364,6 @@ function windDesc(kmh) {
   return kmh >= 40 ? "强风" : kmh >= 20 ? "有风" : "微风";
 }
 
-/* 按设置换算风速，返回 { value, label, desc } */
 function windDisplay(kmh) {
   const v = Number(kmh) || 0;
   switch (settings.windUnit) {
@@ -986,7 +1410,7 @@ function render(weather, air) {
   aqiDot.style.boxShadow = `0 0 6px ${info.color}80`;
   document.getElementById("aqiText").textContent = aqiVal != null ? `空气质量指数 ${aqiVal} · ${info.text}` : "空气质量指数 —";
 
-  /* ---------- 24 小时（以 current.time 为基准的城市场景） ---------- */
+  /* ---------- 24 小时 ---------- */
   const hourlyWrap = document.getElementById("hourlyWrap");
   hourlyWrap.innerHTML = "";
 
@@ -1010,7 +1434,7 @@ function render(weather, air) {
       type: "hour",
       time: d,
       code: hourly.weather_code[i],
-      temp: i === startIdx ? current.temperature_2m : hourly.temperature_2m[i], // 当前项用实时温度
+      temp: i === startIdx ? current.temperature_2m : hourly.temperature_2m[i],
       pop: hourly.precipitation_probability ? hourly.precipitation_probability[i] : null,
       isNow: i === startIdx,
       isDay: hourIsDay,
@@ -1083,7 +1507,7 @@ function render(weather, air) {
   /* ---------- 气象要素 ---------- */
   const grid = document.getElementById("detailGrid");
   const feels = Math.round(current.apparent_temperature);
-  const windKmh = Number(current.wind_speed_10m); // 接口固定返回 km/h
+  const windKmh = Number(current.wind_speed_10m);
   const windInfo = windDisplay(windKmh);
   const pressure = convertPressure(current.pressure_msl);
   const pLabel = pressureLabel();
@@ -1104,9 +1528,9 @@ function render(weather, air) {
   );
   if (settings.showUv && uv != null) cells.push({ label: "紫外线指数", value: uv.toFixed(1), desc: uv >= 8 ? "很强" : uv >= 6 ? "强" : uv >= 3 ? "中等" : "弱" });
   if (sunrise || sunset) cells.push({
-    label: "日出 / 日落",
+    label: "日出/日落",
     value: `${sunrise ? fmtMinute(parseCityTime(sunrise)) : "—"} <small>/</small> ${sunset ? fmtMinute(parseCityTime(sunset)) : "—"}`,
-    desc: "日出 / 日落",
+    desc: "",
   });
 
   grid.innerHTML = cells.map(c => `
@@ -1117,7 +1541,7 @@ function render(weather, air) {
     </div>`).join("");
 }
 
-/* ---------- 带超时重试的 fetch ---------- */
+/* ---------- fetch ---------- */
 async function fetchWithTimeout(url, options = {}, timeoutMs = 10000, retries = 1) {
   for (let attempt = 0; attempt <= retries; attempt++) {
     const controller = new AbortController();
@@ -1139,7 +1563,7 @@ async function fetchWeather(lat, lon) {
   const params = new URLSearchParams({
     latitude: lat, longitude: lon, timezone: "auto", forecast_days: "7",
     temperature_unit: settings.tempUnit,
-    wind_speed_unit: "kmh", // 固定 km/h，展示层再本地换算
+    wind_speed_unit: "kmh",
     current: "temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,pressure_msl,is_day",
     hourly: "temperature_2m,weather_code,precipitation_probability,is_day",
     daily: "temperature_2m_max,temperature_2m_min,weather_code,uv_index_max,sunrise,sunset",
@@ -1194,7 +1618,6 @@ function cityTypeLabel(r) {
       return "台湾地区";
     }
 
-    // 兼容“北京市”等带“市”后缀
     const baseName = name.replace(/市$/, "");
     if (CN_MUNICIPALITIES.has(baseName)) return "直辖市";
     if (fc === "PPLC") return "首都";
@@ -1230,7 +1653,6 @@ async function searchCity(keyword) {
     .filter(r => (r.feature_code || "").startsWith(CITY_FEATURE_PREFIX))
     .slice(0, 8);
 
-  // 中文结果缺失或不相关时，尝试台湾英文/拼音回退
   const relevant = cities.some(c => {
     const n = c.name || "";
     return n === keyword || n.includes(keyword) || keyword.includes(n);
@@ -1242,7 +1664,7 @@ async function searchCity(keyword) {
         .filter(r => (r.feature_code || "").startsWith(CITY_FEATURE_PREFIX))
         .slice(0, 8);
       if (cities2.length) cities = cities2;
-    } catch (e) { /* 回退失败则保留原结果 */ }
+    } catch (e) {}
   }
 
   if (!cities.length) {
@@ -1272,7 +1694,7 @@ async function init() {
       fetchWeather(currentCity.latitude, currentCity.longitude),
       fetchAirQuality(currentCity.latitude, currentCity.longitude),
     ]);
-    if (mySeq !== reqSeq) return; // 过期响应，丢弃
+    if (mySeq !== reqSeq) return;
     lastData = { weather, air };
     render(weather, air);
     loading.classList.add("hidden");
@@ -1416,12 +1838,9 @@ document.getElementById("searchOverlay").addEventListener("click", function (e) 
 
 /* ---------- 设置 ---------- */
 function syncSettingsUI() {
-  document.querySelectorAll(".segmented").forEach(seg => {
-    seg.querySelectorAll("button").forEach(btn => {
-      const on = btn.dataset.value === settings[seg.dataset.key];
-      btn.classList.toggle("active", on);
-      btn.setAttribute("aria-pressed", String(on));
-    });
+  document.querySelectorAll(".setting-value-text[data-value-for]").forEach(el => {
+    const key = el.dataset.valueFor;
+    el.textContent = getOptionLabel(key, settings[key]);
   });
   document.querySelectorAll(".switch").forEach(sw => {
     const on = !!settings[sw.dataset.key];
@@ -1437,27 +1856,22 @@ function openSettings() {
   lockScroll();
 }
 function closeSettings() {
+  if (activePopupKey) closeOptionPopup();
   const ov = document.getElementById("settingsOverlay");
   if (!ov.classList.contains("active")) return;
   ov.classList.remove("active");
   unlockScroll();
 }
 
-document.querySelectorAll(".segmented").forEach(seg => {
-  seg.addEventListener("click", (e) => {
-    const btn = e.target.closest("button");
-    if (!btn || btn.classList.contains("active")) return;
-    settings[seg.dataset.key] = btn.dataset.value;
-    saveSettings(); syncSettingsUI();
-    if (seg.dataset.key === "theme") {
-      applyTheme();
-    } else if (["timeFormat", "pressureUnit", "windUnit"].includes(seg.dataset.key)) {
-      // 本地展示即可，无需重新请求
-      if (lastData) render(lastData.weather, lastData.air);
-    } else {
-      // 温度单位需接口按单位返回
-      init();
+document.querySelectorAll(".setting-select").forEach(item => {
+  item.addEventListener("click", () => {
+    const key = item.dataset.key;
+    if (!key) return;
+    if (activePopupKey === key && document.getElementById("optionPopup").classList.contains("active")) {
+      closeOptionPopup();
+      return;
     }
+    openOptionPopup(key, item);
   });
 });
 
@@ -1469,6 +1883,8 @@ document.querySelectorAll(".switch").forEach(sw => {
     if (lastData) render(lastData.weather, lastData.air);
   });
 });
+
+document.getElementById("optionPopupBackdrop").addEventListener("click", () => closeOptionPopup());
 
 document.getElementById("settingsOverlay").addEventListener("click", function (e) { if (e.target === this) closeSettings(); });
 
@@ -1486,7 +1902,7 @@ function closeAbout() {
   unlockScroll();
 }
 
-/* ---------- 开源许可与数据来源（从「关于」进入） ---------- */
+/* ---------- 开源许可与数据来源 ---------- */
 function openLicenses() {
   const ov = document.getElementById("licensesOverlay");
   if (ov.classList.contains("active")) return;
@@ -1503,7 +1919,7 @@ function closeLicenses() {
 /* ---------- 键盘可达性 ---------- */
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
-    // 按层级从最上层开始关闭
+    if (document.getElementById("optionPopup").classList.contains("active")) { closeOptionPopup(); return; }
     if (document.getElementById("licensesOverlay").classList.contains("active")) { closeLicenses(); return; }
     if (document.getElementById("aboutOverlay").classList.contains("active")) { closeAbout(); return; }
     if (document.getElementById("settingsOverlay").classList.contains("active")) { closeSettings(); return; }
@@ -1523,6 +1939,22 @@ applyTheme();
 syncSettingsUI();
 renderHotCities();
 init();
+
+/* 窗口尺寸变化时，重新定位选项弹窗 */
+window.addEventListener("resize", () => {
+  if (activePopupKey && document.getElementById("optionPopup").classList.contains("active")) {
+    positionOptionPopup();
+  }
+});
+
+/* 首次打开自动弹出搜索界面 */
+(function autoOpenSearchOnFirstVisit() {
+  try {
+    if (localStorage.getItem(LS_FIRST_OPEN_KEY)) return;
+    localStorage.setItem(LS_FIRST_OPEN_KEY, "1");
+  } catch (e) { return; }
+  setTimeout(() => openSearch(), 420);
+})();
 </script>
 
 </body>
